@@ -1,9 +1,18 @@
-# Ignore a "miscellaneous documents" folder
-misc-docs/
-
-# For now, ignore the data-* folders
+# For now, ignore the `data-*` folders
 data-raw/
 data-processed/
+data-spatial/
+
+# Ignore `results/` -- it contains all "EDA" plots
+results/
+# Ignore `TEX_Rmd` -- not needed
+TeX_Rmd/
+
+# Ignore a "miscellaneous documents" folder
+misc-docs/
+# Ignore scripts shared among the 'EA'-WG -- haven't used them
+scripts-dos-outros/
+
 
 # History files
 .Rhistory

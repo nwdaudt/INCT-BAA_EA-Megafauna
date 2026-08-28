@@ -9,10 +9,13 @@ library(dplyr)
 library(tidyr)
 library(forcats)
 library(ggplot2)
+library(networkD3)
+library(webshot) ## Also, make sure to run `webshot::install_phantomjs()`
 library(ggwordcloud)
 library(snakecase)
 library(fmsb) # radar plot
-library(bibliometrix)
+library(patchwork)
+# library(bibliometrix)
 # library(sf)
 # library(mapview)
 
@@ -129,13 +132,67 @@ dfs_merged <-
 dfs_merged$Megafauna_group <- factor(dfs_merged$Megafauna_group,
                                      levels = c("Sea turtles", "Seabirds", "Marine mammals"))
 
-## ------------------------------------- ##
-## -------------- bibTex --------------- ##
-## ------------------------------------- ##
+## ----------------------------------------------- ##
+## -------------- bibTex [on hold] --------------- ##
+## ----------------------------------------------- ##
 
 # bibtex_mammals <- bibliometrix::convert2df("./data-raw/marine-mammals.bib",
 #                                            format = "bibtex")
 
+
+## Merge 'MEOWs' with 'bib' data ####
+
+## Read 'spp' data (where MEOW data lives), 
+## and get the ECOREGION(s) where each 'Number' (paper) occurs
+
+df_spp_turtles <- 
+  read.csv("./data-processed/spp_sea-turtles_meow.csv") %>% 
+  # dplyr::filter(! is.na(ECOREGION)) %>% 
+  dplyr::group_by(Number, ECOREGION) %>% 
+  dplyr::distinct(Number)
+
+df_spp_birds <- 
+  read.csv("./data-processed/spp_seabirds_meow.csv") %>% 
+  # dplyr::filter(! is.na(ECOREGION)) %>% 
+  dplyr::group_by(Number, ECOREGION) %>% 
+  dplyr::distinct(Number)
+
+df_spp_mammals <- 
+  read.csv("./data-processed/spp_marine-mammals_meow.csv") %>% 
+  # dplyr::filter(! is.na(ECOREGION)) %>% 
+  dplyr::group_by(Number, ECOREGION) %>% 
+  dplyr::distinct(Number)
+
+## Merge this info with 'bib' datasets
+
+df_bib_MEOW_turtles <- 
+  dplyr::full_join(df_spp_turtles, df_bib_turtles,
+                   by = "Number", relationship = "many-to-many")
+
+df_bib_MEOW_birds <- 
+  dplyr::full_join(df_spp_birds, df_bib_seabirds,
+                   by = "Number", relationship = "many-to-many")
+
+df_bib_MEOW_mammals <- 
+  dplyr::full_join(df_spp_mammals, df_bib_mammals,
+                   by = "Number", relationship = "many-to-many")
+
+
+dfs_merged_MEOW <- 
+  rbind(cbind(df_bib_MEOW_turtles, Megafauna_group = "Sea turtles"),
+        cbind(df_bib_MEOW_birds, Megafauna_group = "Seabirds"),
+        cbind(df_bib_MEOW_mammals, Megafauna_group = "Marine mammals")
+  )
+
+dfs_merged_MEOW$Megafauna_group <- 
+  factor(dfs_merged_MEOW$Megafauna_group,
+         levels = c("Sea turtles", "Seabirds", "Marine mammals"))
+
+dfs_list_MEOW <- list(
+  bib_turtles = df_bib_MEOW_turtles,
+  bib_seabirds = df_bib_MEOW_birds,
+  bib_mammals = df_bib_MEOW_mammals
+)
 
 ## 1) General summary of the data ####
 
@@ -150,15 +207,19 @@ df_summary <-
     "Oldest_publication" = c(min(df_bib_turtles$Year), 
                              min(df_bib_seabirds$Year), 
                              min(df_bib_mammals$Year)),
-    "No_primary_themes" = c(length(unique(df_bib_turtles$Primary_theme)),
-                                   length(unique(df_bib_seabirds$Primary_theme)),
-                                   length(unique(df_bib_mammals$Primary_theme))),
+    ## Primary_themes requires (now) some extra wrangling - probably easier to ignore at this stage
+    # "No_primary_themes" = c(length(unique(df_bib_turtles$Primary_theme)),
+    #                                length(unique(df_bib_seabirds$Primary_theme)),
+    #                                length(unique(df_bib_mammals$Primary_theme))),
     "Data_availability_Y" = c(nrow(df_bib_turtles[df_bib_turtles$Data_availability == "Y", ]),
                                 nrow(df_bib_seabirds[df_bib_seabirds$Data_availability == "Y", ]),
                                 nrow(df_bib_mammals[df_bib_mammals$Data_availability == "Y", ])),
     "Geo_data_availability_Y" = c(nrow(df_bib_turtles[df_bib_turtles$Georeferencing_data == "Y", ]),
                                               nrow(df_bib_seabirds[df_bib_seabirds$Georeferencing_data == "Y", ]),
-                                              nrow(df_bib_mammals[df_bib_mammals$Georeferencing_data == "Y", ]))
+                                              nrow(df_bib_mammals[df_bib_mammals$Georeferencing_data == "Y", ])),
+    "No_records" = c(nrow(read.csv("./data-processed/spp_sea-turtles_meow.csv")),
+                     nrow(read.csv("./data-processed/spp_seabirds_meow.csv")),
+                     nrow(read.csv("./data-processed/spp_marine-mammals_meow.csv")))
   )
 
 write.csv(df_summary, "./results/EDA_bib_summary_megafauna.csv",
@@ -176,6 +237,9 @@ tmp <-
   dplyr::summarise(n = n()) %>% 
   dplyr::arrange(Year) %>% 
   dplyr::filter(! Year == 2024)
+
+## Colour palette
+# scales::show_col(scales::viridis_pal(option = "H")(3))
 
 plot <- 
   ggplot(data = tmp,
@@ -283,39 +347,43 @@ ggsave(plot,
 
 rm(tmp, plot)
 
-## 2.3) Publications by Year and Ecoregions (TBD) #### 
+## 2.3) Publications by Year and Ecoregions #### 
 
-# tmp <- 
-#   dfs_merged %>% 
-#   tidyr::separate_rows(Federal_states, sep = " \\| ") %>% 
-#   dplyr::filter(Region %in% c("NE", "SE", "S", "N")) %>% 
-#   dplyr::group_by(Year, Region, Megafauna_group) %>% 
-#   dplyr::summarise(n = n(), .groups = 'drop') %>% 
-#   dplyr::arrange(Year)
-# 
-# 
-# plot <- 
-#   ggplot(tmp, aes(x = Year, y = n, color = Region)) +
-#   geom_line(linewidth = 0.8) + 
-#   geom_point(data = subset(tmp, n > 0), # Pontos apenas onde quantidade > 0
-#              size = 1) + 
-#   scale_color_manual(values = c("NE" = "#F1A7C1", "SE" = "#A2C8D9", 
-#                                 "S" = "#9FDAAD", "N" = "#F4D66A"),
-#                      name = "Regions") + 
-#   facet_wrap(~ Megafauna_group, nrow = 3, scales = "free_y") +
-#   xlab("Year") + ylab("Number of publications") + 
-#   theme_bw() + 
-#   theme(axis.title = element_text(size = 12, face = "bold"),
-#         axis.text = element_text(size = 12),
-#         strip.text = element_text(size = 12, face = "bold"),
-#         legend.position = c(0.12, 0.9),
-#         legend.text = element_text(size = 12))
-# 
-# ggsave(plot, 
-#        filename = paste0("./results/EDA_bib_number-of-pubs-by-year-and-region_megafauna.pdf"),
-#        height = 22, width = 16, units = "cm", dpi = 200)
-# 
-# rm(tmp, plot)
+tmp <-
+  dfs_merged_MEOW %>%
+  dplyr::group_by(Year, ECOREGION, Megafauna_group) %>%
+  dplyr::summarise(n = n(), .groups = 'drop') %>%
+  dplyr::arrange(Year)
+
+# unique(dfs_merged_MEOW$ECOREGION) vs
+# palette.colors(palette = "Polychrome 36")[c(6:17)]
+
+plot <-
+  ggplot(tmp, aes(x = Year, y = n, color = as.factor(ECOREGION))) +
+  geom_line(linewidth = 0.8) +
+  geom_point(data = subset(tmp, n > 0), # Pontos apenas onde quantidade > 0
+             size = 1) +
+  # cols = palette.colors(palette = "Polychrome 36")[c(6:17)]
+  scale_color_manual(values = c("#3283FE", "#FEAF16", "#B00068", 
+                                "#1CFFCE", "#90AD1C", "#2ED9FF", 
+                                "#DEA0FD", "#AA0DFE", "#F8A19F", 
+                                "#325A9B", "#C4451C", "#1C8356"),
+                   name = "", na.value = "#E4E1E3") +
+  facet_wrap(~ Megafauna_group, nrow = 3, scales = "free_y") +
+  xlab("Year") + ylab("Number of publications") +
+  theme_bw() +
+  theme(axis.title = element_text(size = 10, face = "bold"),
+        axis.text = element_text(size = 10),
+        strip.text = element_text(size = 10, face = "bold"),
+        legend.position = "bottom",
+        legend.text = element_text(size = 9)) + 
+  guides(color = guide_legend(ncol = 2))
+
+ggsave(plot,
+       filename = paste0("./results/EDA_bib_number-of-pubs-by-year-and-MEOW_megafauna.pdf"),
+       height = 22, width = 16, units = "cm", dpi = 200)
+
+rm(tmp, plot)
 
 ## 3) Top authors ####
 
@@ -569,15 +637,22 @@ for (df in 1:length(dfs_list)) {
   
   tmp <- 
     df %>% 
-    dplyr::group_by(Primary_theme) %>% 
+    dplyr::mutate(Primary_theme_main = 
+                    ## Get all characters before the underline
+                    gsub(pattern = "_.*", replacement = "", 
+                         x = Primary_theme)) %>%
+    dplyr::mutate(Primary_theme_main = gsub(pattern = " Ecology", 
+                                            replacement = " ecology", 
+                                            x = Primary_theme_main)) %>% 
+    dplyr::group_by(Primary_theme_main) %>% 
     dplyr::summarise(n = n()) %>% 
     dplyr::arrange(desc(n)) %>% 
     head(15) %>% 
-    dplyr::mutate(Primary_theme = forcats::fct_reorder(Primary_theme, n))
+    dplyr::mutate(Primary_theme_main = forcats::fct_reorder(Primary_theme_main, n))
   
   plot <- 
     ggplot(data = tmp,
-           aes(y = n, x = Primary_theme)) + 
+           aes(y = n, x = Primary_theme_main)) + 
     geom_bar(stat = "identity", 
              fill = "lightblue", color = "black", width = 0.7) +
     geom_text(aes(label = n), 
@@ -611,16 +686,23 @@ for (df in 1:length(dfs_list)) {
   
   tmp <- 
     df %>% 
-    dplyr::group_by(Secondary_theme) %>% 
+    dplyr::mutate(Secondary_theme_main = 
+                    ## Get all characters before the underline
+                    gsub(pattern = "_.*", replacement = "", 
+                         x = Secondary_theme)) %>%
+    dplyr::mutate(Secondary_theme_main = gsub(pattern = " Ecology", 
+                                            replacement = " ecology", 
+                                            x = Secondary_theme_main)) %>% 
+    dplyr::group_by(Secondary_theme_main) %>% 
     dplyr::summarise(n = n()) %>% 
-    dplyr::filter(! is.na(Secondary_theme)) %>% 
+    dplyr::filter(! is.na(Secondary_theme_main)) %>% 
     dplyr::arrange(desc(n)) %>% 
     head(15) %>% 
-    dplyr::mutate(Secondary_theme = forcats::fct_reorder(Secondary_theme, n))
+    dplyr::mutate(Secondary_theme_main = forcats::fct_reorder(Secondary_theme_main, n))
   
   plot <- 
     ggplot(data = tmp,
-           aes(y = n, x = Secondary_theme)) + 
+           aes(y = n, x = Secondary_theme_main)) + 
     geom_bar(stat = "identity", 
              fill = "lightblue", color = "black", width = 0.7) +
     geom_text(aes(label = n), 
@@ -647,7 +729,14 @@ for (df in 1:length(dfs_list)) {
 
 tmp <- 
   dfs_merged %>% 
-  dplyr::group_by(Year_5yr, Primary_theme, Megafauna_group) %>% 
+  dplyr::mutate(Primary_theme_main = 
+                  ## Get all characters before the underline
+                  gsub(pattern = "_.*", replacement = "", 
+                       x = Primary_theme)) %>%
+  dplyr::mutate(Primary_theme_main = gsub(pattern = " Ecology", 
+                                          replacement = " ecology", 
+                                          x = Primary_theme_main)) %>% 
+  dplyr::group_by(Year_5yr, Primary_theme_main, Megafauna_group) %>% 
   dplyr::summarise(n = n()) %>% 
   dplyr::filter(! is.na(Year_5yr))
 
@@ -662,7 +751,7 @@ col_poly <- palette.colors(palette = "Polychrome 36")[1:31] %>% as.vector()
 plot <- 
   ggplot(data = tmp,
          aes(y = n, x = Year_5yr)) + 
-  geom_bar(aes(fill = Primary_theme),
+  geom_bar(aes(fill = Primary_theme_main),
            position = "fill", stat = "identity") +
   scale_fill_manual(values = col_poly, name = "") + 
   scale_y_continuous(labels = c("0%", "25%", "50%", "75%", "100%")) +
@@ -685,6 +774,8 @@ ggsave(plot,
        height = 22, width = 16, units = "cm", dpi = 200)
 
 rm(col_poly, tmp, tmp2, plot)
+
+## 6.3) Primary_theme - top10 and their sub-categories (TBD) ####
 
 ## 7.1) Spatial_scale, Time_scale (Pie) [ignore] ####
 
@@ -986,7 +1077,168 @@ for (df in 1:length(dfs_list)) {
   rm(df, df_name, tmp, plot)
 }
 
-## 8.1) Habitat ####
+## 7.3) Spatial_scale, Time_scale (Barplots - stack [N]) -- Megafauna ####
+
+## Spatial... 
+tmp_spatial <- 
+  dfs_merged %>% 
+  dplyr::group_by(Year_5yr, Spatial_scale, Megafauna_group) %>% 
+  dplyr::summarise(n = n()) %>% 
+  dplyr::filter(! is.na(Spatial_scale)) %>% 
+  dplyr::filter(! is.na(Year_5yr)) %>% 
+  dplyr::mutate(Spatial_scale = factor(Spatial_scale,
+                                       levels = c("Local", "National", 
+                                                  "Regional", "Global")))
+plot_spatial <- 
+  ggplot(data = tmp_spatial,
+         aes(y = n, x = Year_5yr)) + 
+  geom_bar(aes(fill = Spatial_scale),
+           position = "stack", stat = "identity") +
+  scale_fill_viridis_d(option = "inferno", name = "") +
+  facet_wrap(~ Megafauna_group, nrow = 3, scales = "free_y") +
+  xlab("") + ylab("") + 
+  theme_bw() +
+  theme(axis.text = element_text(size = 9.5),
+        axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        strip.text = element_text(size = 9.5, face = "bold"),
+        legend.position = c(0.2, 0.87),
+        legend.title = element_blank())
+
+## Temporal...
+tmp_temporal <- 
+  dfs_merged %>% 
+  dplyr::group_by(Year_5yr, Time_scale, Megafauna_group) %>% 
+  dplyr::summarise(n = n()) %>% 
+  dplyr::filter(! is.na(Time_scale)) %>% 
+  dplyr::filter(! is.na(Year_5yr)) %>% 
+  dplyr::mutate(Time_scale = factor(Time_scale,
+                                    levels = c("Short-term", 
+                                               "Mid-term", 
+                                               "Long-term")))
+
+plot_temporal <- 
+  ggplot(data = tmp_temporal,
+         aes(y = n, x = Year_5yr)) + 
+  geom_bar(aes(fill = Time_scale),
+           position = "stack", stat = "identity") +
+  scale_fill_viridis_d(option = "rocket", name = "") +
+  facet_wrap(~ Megafauna_group, nrow = 3, scales = "free_y") +
+  xlab("") + ylab("") + 
+  theme_bw() +
+  theme(axis.text = element_text(size = 9.5),
+        axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        strip.text = element_text(size = 9.5, face = "bold"),
+        legend.position = c(0.2, 0.89),
+        legend.title = element_blank())
+
+## Patchwork them
+
+datasets_spatiotemporal_characteristics <-
+  plot_spatial + plot_temporal
+
+ggsave(datasets_spatiotemporal_characteristics,
+       filename = "./results/EDA_bib_spatiotemporal-scales-5yr-stack_Megafauna.pdf",
+       height = 16, width = 26, units = "cm", dpi = 200)
+
+## 8.1) Habitat (Sankey) ####
+
+## NOTE hierarchical 'Habitat' info is stored in the 'Global_filling' column
+
+for (df in 1:length(dfs_list_MEOW)) {
+  
+  ## Get data.frame name
+  df_name <- names(dfs_list_MEOW)[df]
+  
+  ## Get data according to data.frame name
+  df <- dfs_list_MEOW[[df_name]] %>% dplyr::ungroup()
+  
+  ## Wrangle 'Global_filling'
+  tmp <- 
+    df %>% 
+    dplyr::select(ECOREGION, Number, Global_filling) %>% 
+    tidyr::separate_rows(Global_filling, sep = " \\| ") %>% 
+    dplyr::filter(! is.na(Global_filling)) %>% 
+    tidyr::separate_wider_delim(col = Global_filling,
+                                names = c("Habitat", "Habitat_sub"),
+                                delim = "_", too_few = "align_start") %>% 
+    dplyr::filter(! is.na(ECOREGION))
+  
+  ## Summarise
+  tmpX <-
+    tmp %>% 
+    dplyr::group_by(ECOREGION, Habitat, Habitat_sub) %>% 
+    dplyr::summarise(n = n_distinct(Number)) %>% 
+    dplyr::ungroup(.)
+  
+  links <- 
+    rbind(
+      # ECOREGION <-> Habitat
+      (tmpX %>%
+             dplyr::group_by(ECOREGION, Habitat) %>%
+             dplyr::summarise(value = sum(n), .groups = "drop") %>%
+             dplyr::rename(source = ECOREGION, target = Habitat)), 
+      # Habitat <-> Habitat_sub
+      (tmpX %>%
+             dplyr::group_by(Habitat, Habitat_sub) %>%
+             dplyr::summarise(value = sum(n), .groups = "drop") %>%
+             dplyr::rename(source = Habitat, target = Habitat_sub) %>% 
+             dplyr::filter(! is.na(target)))) %>% 
+    as.data.frame(.)
+  
+  nodes <- 
+    data.frame(name = unique(c(links$source, links$target)))
+  
+  # Formatting perks of '{networkD3}'...
+  links$source_id <- match(links$source, nodes$name) - 1
+  links$target_id <- match(links$target, nodes$name) - 1
+  
+  ## Sankey plot
+  plot <- 
+    networkD3::sankeyNetwork(Links = links,
+                             Nodes = nodes,
+                             Source = "source_id",
+                             Target = "target_id",
+                             Value = "value",
+                             NodeID = "name",
+                             fontSize = 12,
+                             fontFamily = "Arial",
+                             nodeWidth = 20,
+                             sinksRight = FALSE)
+  
+  ## Save it as an html
+  networkD3::saveNetwork(
+    plot, 
+    paste0("./results/EDA_bib_Ecoregion-habitat-sankey_",
+           gsub(pattern = "bib_", replacement = "", x = df_name),
+           ".html"))
+  
+  ## Convert the HTML to PDF
+  webshot::webshot(
+    paste0("./results/EDA_bib_Ecoregion-habitat-sankey_",
+           gsub(pattern = "bib_", replacement = "", x = df_name),
+           ".html"),
+    paste0("./results/EDA_bib_Ecoregion-habitat-sankey_",
+           gsub(pattern = "bib_", replacement = "", x = df_name),
+           ".pdf"),
+    vwidth = 1000, vheight = 900)
+  
+  ## Convert the HTML to PNG
+  webshot::webshot(
+    paste0("./results/EDA_bib_Ecoregion-habitat-sankey_",
+           gsub(pattern = "bib_", replacement = "", x = df_name),
+           ".html"),
+    paste0("./results/EDA_bib_Ecoregion-habitat-sankey_",
+           gsub(pattern = "bib_", replacement = "", x = df_name),
+           ".png"),
+    vwidth = 1000, vheight = 900)
+  
+  ## Clean environment
+  rm(df, df_name, tmp, 
+     tmpX, links, nodes,
+     plot)
+}
+
+## 8.2) Habitat (radar chart) ####
 
 # tmp <- 
 #   dfs_merged %>% 
@@ -1091,8 +1343,6 @@ for (df in 1:length(dfs_list)) {
   ## Clean environment
   rm(df_name, df, tmp, max_n)
 }
-
-## 8.2) Habitat_sub (TBD) ####
 
 ## 9.1) Anthropogenic_threats - wordcloud ####
 

@@ -18,10 +18,10 @@ library(readxl)
 ## -------------------------------------------------------------------------- ##
 
 df_turtles_bib <- 
-  readxl::read_excel("./data-raw/INCT_BAA_FINAL_08_Tartarugas_ok-Nico.xlsx", sheet = 1) %>% 
+  readxl::read_excel("./data-raw/INCT_BAA_FINAL_08_Tartarugas_ok-Nico2.xlsx", sheet = 1) %>% 
   dplyr::mutate(Accessed_in = janitor::excel_numeric_to_date(as.numeric(Accessed_in)))
 
-df_turtles_spp <- readxl::read_excel("./data-raw/INCT_BAA_FINAL_08_Tartarugas_ok-Nico.xlsx", sheet = 2)
+df_turtles_spp <- readxl::read_excel("./data-raw/INCT_BAA_FINAL_08_Tartarugas_ok-Nico2.xlsx", sheet = 2)
 
 ## -------------------------------------------------------------------------- ##
 ## --------------------------- df_turtles_bib ------------------------------- ##
@@ -83,12 +83,12 @@ IDs_to_rm <- ## Create this vector now and add 'Number' (ID) as needed to be rem
 plyr::count(is.na(df_turtles_bib$Journal_Institution)) ## -- All good
 # head(dplyr::arrange(plyr::count(df_turtles_bib$Journal_Institution), dplyr::desc(freq)), n = 15)
 
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "The Anatomical Record", ]$Journal_Institution <- "Anatomical Record"
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Veterinární medicína", ]$Journal_Institution <- "Veterinární Medicína"
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Society for the study of evolution", ]$Journal_Institution <- "Society for the Study of Evolution"
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Marine BioDiversity Records", ]$Journal_Institution <- "Marine Biodiversity Records"
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Environmental pollution", ]$Journal_Institution <- "Environmental Pollution"
-df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Deep-Sea Research Part I-Oceanographic Research Papers", ]$Journal_Institution <- "Deep-Sea Research Part I"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "The Anatomical Record", ]$Journal_Institution <- "Anatomical Record"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Veterinární medicína", ]$Journal_Institution <- "Veterinární Medicína"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Society for the study of evolution", ]$Journal_Institution <- "Society for the Study of Evolution"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Marine BioDiversity Records", ]$Journal_Institution <- "Marine Biodiversity Records"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Environmental pollution", ]$Journal_Institution <- "Environmental Pollution"
+# df_turtles_bib[!is.na(df_turtles_bib$Journal_Institution) & df_turtles_bib$Journal_Institution == "Deep-Sea Research Part I-Oceanographic Research Papers", ]$Journal_Institution <- "Deep-Sea Research Part I"
 
 ### ---
 plyr::count(df_turtles_bib$Journal_scope) ## -- All good
@@ -120,7 +120,7 @@ df_turtles_bib %>%
 plyr::count(df_turtles_bib$Ecological_scale) ## -- All good
 
 ### ---
-plyr::count(df_turtles_bib$Time_scale) ## 49 "NA" -- check...
+plyr::count(df_turtles_bib$Time_scale) ## 50 "NA" -- check... OK all good
 
 ### ---
 plyr::count(df_turtles_bib$Primary_theme)
@@ -324,6 +324,8 @@ df_turtles_spp <-
 
 write.csv2(df_turtles_spp, "./data-processed/spp_sea-turtles.csv", row.names = FALSE)
 
+rm(df_turtles_bib, df_turtles_spp)
+
 ## Seabirds ####
 
 ## -------------------------------------------------------------------------- ##
@@ -331,10 +333,10 @@ write.csv2(df_turtles_spp, "./data-processed/spp_sea-turtles.csv", row.names = F
 ## -------------------------------------------------------------------------- ##
 
 df_birds_bib <- 
-  readxl::read_excel("./data-raw/INCT-BAA_FINAL_11_AvesMarinhas_ok-Nico.xlsx", sheet = 1) %>% 
+  readxl::read_excel("./data-raw/INCT-BAA_FINAL_11_AvesMarinhas_ok-Nico2.xlsx", sheet = 1) %>% 
   dplyr::mutate(Accessed_in = janitor::excel_numeric_to_date(as.numeric(Accessed_in)))
 
-df_birds_spp <- readxl::read_excel("./data-raw/INCT-BAA_FINAL_11_AvesMarinhas_ok-Nico.xlsx", sheet = 2)
+df_birds_spp <- readxl::read_excel("./data-raw/INCT-BAA_FINAL_11_AvesMarinhas_ok-Nico2.xlsx", sheet = 2)
 
 ## -------------------------------------------------------------------------- ##
 ## ----------------------------- df_birds_bib ------------------------------- ##
@@ -432,7 +434,7 @@ View(
 plyr::count(df_birds_bib$Ecological_scale) ## -- All good
 
 ### ---
-plyr::count(df_birds_bib$Time_scale) ## -- 49 "NA" -- check...
+plyr::count(df_birds_bib$Time_scale) ## -- 48 "NA" -- check... OK all good
 
 ### ---
 plyr::count(df_birds_bib$Primary_theme)
@@ -580,10 +582,10 @@ write.csv2(df_birds_spp, "./data-processed/spp_seabirds.csv", row.names = FALSE)
 ## -------------------------------------------------------------------------- ##
 
 df_mammals_bib <- 
-  readxl::read_excel("./data-raw/INCT_BAA_FINAL_09_10_Mamiferos_ok-Nico.xlsx", sheet = 1) %>% 
+  readxl::read_excel("./data-raw/INCT_BAA_FINAL_09_10_Mamiferos_ok-Nico2.xlsx", sheet = 1) %>% 
   dplyr::mutate(Accessed_in = janitor::excel_numeric_to_date(as.numeric(Accessed_in)))
 
-df_mammals_spp <- readxl::read_excel("./data-raw/INCT_BAA_FINAL_09_10_Mamiferos_ok-Nico.xlsx", sheet = 2)
+df_mammals_spp <- readxl::read_excel("./data-raw/INCT_BAA_FINAL_09_10_Mamiferos_ok-Nico2.xlsx", sheet = 2)
 
 ## -------------------------------------------------------------------------- ##
 ## --------------------------- df_mammals_bib ------------------------------- ##
@@ -629,7 +631,7 @@ plyr::count(df_mammals_bib$Publication_type)
 
 # View(dplyr::filter(df_mammals_bib, Publication_type == "Report")) 
 ## -- These are all from 'Reports of the International Whaling Commission' and were peer-reviewed; so, we shall consider them as 'Paper'
-df_mammals_bib[!is.na(df_mammals_bib$Publication_type) & df_mammals_bib$Publication_type == "Report", ]$Publication_type <- "Paper"
+# df_mammals_bib[!is.na(df_mammals_bib$Publication_type) & df_mammals_bib$Publication_type == "Report", ]$Publication_type <- "Paper"
 
 IDs_to_rm <- ## Create this vector now and add 'Number' (ID) as needed to be removed later on
   df_mammals_bib %>% 

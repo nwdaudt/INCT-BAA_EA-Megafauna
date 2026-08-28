@@ -1,7 +1,10 @@
-# Marine Megafauna Biodiversity in Brazil: a state-of-the-art literature review 
+# Marine tetrapods in Brazil: a state-of-the-art literature review 
 
-**This repo is a work in progress, it will be on constant change**
+This repo hosts code to summarise data from a literature review aimed at gathering all peer-reviewed, published information on marine tetrapods (sea turtles, seabirds, and marine mammals) in Brazil, across all disciplines and subjects. This effort is part of the *Instituto Nacional de Ciência e Tecnologia da Biodiversidade da Amazônia Azul* ([INCT-BAA](https://www.bioamazoniaazul.com/en); 'Biodiversity of the Blue Amazon').
 
-This repo hosts code to summarise data based on a literature review aiming to gather all peer-review, published information on Marine Megafauna (sea turtles, seabirds and marine mammals) in Brazil, from all possible disciplines and subjects. 
+The synthesis reveals patterns of diversity, the most commonly reported threats, and characterises research efforts in studies of marine tetrapods, becoming the first macroscale baseline to support environmental licensing, marine spatial planning, mitigation efforts, and research funding nationally.
 
-This effort is part of the *Instituto Nacional de Ciência e Tecnologia da Biodiversidade da Amazônia Azul* ([INCT-BAA](https://www.bioamazoniaazul.com/en); 'Biodiversity of the Blue Amazon').
+
+# Citation
+
+Nicholas W. Daudt; Maite Arangüena-Proaño; Lara C. Lopes; Fernanda C. S. Rochinski; Soraia M. G. Lopes; Genyffer C. Troina; Fernanda C. L. Valls; Júlia E. Ribeiro; Silvina Botta; Renata S. Sousa-Lima; Juliana Di Tullio; Tatiana L. Bisi; José Lailson Brito Jr.; Artur Andriolo; William J. Rayment; Danielle S. Monteiro; Leandro Bugoni; Alexandre F. Azevedo; Manuela Bassoi; Eduardo R. Secchi. (*under review*). **A synthesis on diversity patterns, threats and research gaps of marine tetrapods in Brazil**. Anais da Academia Brasileira de Ciências.

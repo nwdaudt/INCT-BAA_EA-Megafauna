@@ -398,7 +398,7 @@ sf_blue_amazon <-
   sf::read_sf("./data-spatial/Brazil_Blue-Amazon-extended.gpkg") %>% 
   sf::st_transform(4326)
 
-# [OK] Overall summaries ####
+# Overall summaries ####
 
 df_summary <- 
   data.frame(
@@ -717,266 +717,6 @@ rm(tmp, meow_spp, plot)
 #   rm(df, df_name, tmp, meow_spp, 
 #      plot_studies, plot_species, plot_records, plot)
 # }
-
-## [Not used] Where: Habitats & sub-habitats, by Ecoregion (Suppl. Mat.) ####
-
-# NOTE hierarchical 'Habitat' info is stored in the 'Global_filling' column,
-# after adjustments made through script `01-1-2`
-
-# for (df in 1:length(dfs_bib_list_MEOW)) {
-#   
-#   ## Get data.frame name
-#   df_name <- names(dfs_bib_list_MEOW)[df]
-#   
-#   ## Get data according to data.frame name
-#   df <- dfs_bib_list_MEOW[[df_name]] %>% dplyr::ungroup()
-#   
-#   ## Wrangle 'Global_filling'
-#   tmp <- 
-#     df %>% 
-#     dplyr::select(ECOREGION, Number, Global_filling) %>% 
-#     tidyr::separate_rows(Global_filling, sep = " \\| ") %>% 
-#     dplyr::filter(! is.na(Global_filling)) %>% 
-#     tidyr::separate_wider_delim(col = Global_filling,
-#                                 names = c("Habitat", "Habitat_sub"),
-#                                 delim = "_", too_few = "align_start") #%>% 
-#     # dplyr::mutate(Habitat = gsub(x = Habitat,
-#     #                              pattern = "Oceanic Island",
-#     #                              replacement = "Oceanic island"))
-#   
-#   ## Summarise
-#   tmpX <-
-#     tmp %>% 
-#     dplyr::filter(! is.na(ECOREGION)) %>% 
-#     dplyr::group_by(ECOREGION, Habitat, Habitat_sub) %>% 
-#     dplyr::summarise(n = n_distinct(Number), .groups = "drop") %>% 
-#     dplyr::mutate(ECOREGION = as.character(ECOREGION))
-#   
-#   links <- 
-#     rbind(
-#       # ECOREGION <-> Habitat
-#       (tmpX %>%
-#          dplyr::group_by(ECOREGION, Habitat) %>%
-#          dplyr::summarise(value = sum(n), .groups = "drop") %>%
-#          dplyr::rename(source = ECOREGION, target = Habitat)), 
-#       # Habitat <-> Habitat_sub
-#       (tmpX %>%
-#          dplyr::group_by(Habitat, Habitat_sub) %>%
-#          dplyr::summarise(value = sum(n), .groups = "drop") %>%
-#          dplyr::rename(source = Habitat, target = Habitat_sub) %>% 
-#          dplyr::filter(! is.na(target)))) %>% 
-#     as.data.frame(.)
-#   
-#   nodes <- 
-#     data.frame(name = unique(c(links$source, links$target)))
-#   
-#   # Formatting perks of '{networkD3}'...
-#   links$source_id <- match(links$source, nodes$name) - 1
-#   links$target_id <- match(links$target, nodes$name) - 1
-#   
-#   ## Sankey plot
-#   plot <- 
-#     networkD3::sankeyNetwork(Links = links,
-#                              Nodes = nodes,
-#                              Source = "source_id",
-#                              Target = "target_id",
-#                              Value = "value",
-#                              NodeID = "name",
-#                              fontSize = 12,
-#                              fontFamily = "Arial",
-#                              nodeWidth = 20,
-#                              sinksRight = FALSE)
-#   
-#   ## Save it as an html
-#   networkD3::saveNetwork(
-#     plot, 
-#     paste0("./results-paper/Ecoregion-habitat-Sankey_",
-#            gsub(pattern = "bib_", replacement = "", x = df_name),
-#            ".html"))
-#   
-#   # ## Convert the HTML to PDF
-#   # webshot::webshot(
-#   #   paste0("./results-paper/Ecoregion-habitat-Sankey_",
-#   #          gsub(pattern = "bib_", replacement = "", x = df_name),
-#   #          ".html"),
-#   #   paste0("./results-paper/Ecoregion-habitat-Sankey_",
-#   #          gsub(pattern = "bib_", replacement = "", x = df_name),
-#   #          ".pdf"),
-#   #   vwidth = 1000, vheight = 900)
-#   
-#   ## Convert the HTML to PNG
-#   webshot::webshot(
-#     paste0("./results-paper/Ecoregion-habitat-Sankey_",
-#            gsub(pattern = "bib_", replacement = "", x = df_name),
-#            ".html"),
-#     paste0("./results-paper/Ecoregion-habitat-Sankey_",
-#            gsub(pattern = "bib_", replacement = "", x = df_name),
-#            ".png"),
-#     vwidth = 1000, vheight = 900, zoom = 2)
-#   
-#   ## Clean environment
-#   rm(df, df_name, tmp, 
-#      tmpX, links, nodes,
-#      plot)
-# }
-
-## [Not used] Why: Study aims (Sankey -- Megafauna/Ecoregion/Theme/Theme_sub) ####
-
-# Sankey plot 'Group->Ecoregion->Themes'
-
-tmp <- 
-  dfs_bib_merged_MEOW %>% 
-  dplyr::select(Megafauna_group, ECOREGION, Number, Primary_theme, Secondary_theme) %>% 
-  # Merge Primary and Secondary cols into a single 'Theme' col
-  dplyr::mutate(Theme = paste(as.character(Primary_theme), 
-                              as.character(Secondary_theme),
-                              sep = " | "), .after = Number) %>% 
-  dplyr::select(- Primary_theme, - Secondary_theme) %>% 
-  # Separate rows
-  tidyr::separate_rows(Theme, sep = " \\| ") %>% 
-  # Assign true NA for "NA" - and filter these away
-  dplyr::mutate(Theme = ifelse(Theme == "NA", yes = NA, no = Theme)) %>% 
-  dplyr::filter(! is.na(Theme)) %>% 
-  # Split Themes and nested categories
-  tidyr::separate_wider_delim(col = Theme,
-                              names = c("Theme", "Theme_nested"),
-                              delim = "_", too_few = "align_start")
-
-# sort(unique(tmp$Theme))
-# sort(unique(tmp$Theme_nested))
-
-## Summarise
-tmpX <-
-  tmp %>% 
-  dplyr::filter(! is.na(ECOREGION)) %>% 
-  dplyr::group_by(Megafauna_group, ECOREGION, Theme, Theme_nested) %>% 
-  dplyr::summarise(n = n_distinct(Number), .groups = "drop") %>% 
-  dplyr::mutate(ECOREGION = as.character(ECOREGION))
-
-links <- 
-  rbind(
-    # Megafauna group <-> ECOREGION
-    (tmpX %>%
-       dplyr::group_by(Megafauna_group, ECOREGION) %>%
-       dplyr::summarise(value = sum(n), .groups = "drop") %>%
-       dplyr::rename(source = Megafauna_group, target = ECOREGION)), 
-    # ECOREGION <-> Theme
-    (tmpX %>%
-       dplyr::group_by(ECOREGION, Theme) %>%
-       dplyr::summarise(value = sum(n), .groups = "drop") %>%
-       dplyr::rename(source = ECOREGION, target = Theme)), 
-    # Theme <-> Theme_nested
-    (tmpX %>%
-       dplyr::group_by(Theme, Theme_nested) %>%
-       dplyr::summarise(value = sum(n), .groups = "drop") %>%
-       dplyr::rename(source = Theme, target = Theme_nested) %>% 
-       dplyr::filter(! is.na(target)))) %>% 
-  as.data.frame(.) %>% 
-  dplyr::mutate(source = as.character(source),
-                target = as.character(target))
-
-nodes <- 
-  data.frame(name = unique(c(links$source, links$target)))
-
-# Formatting perks of '{networkD3}'...
-links$source_id <- match(links$source, nodes$name) - 1
-links$target_id <- match(links$target, nodes$name) - 1
-
-## -- Manually setting colours to Sankey -- ## 
-fixed_colors <- c(
-  "Sea turtles" = "#30123B",
-  "Seabirds" = "#A2FC3C",
-  "Marine mammals" = "#7A0403",
-  "Amazonia" = "#3283FE",
-  "Northeastern Brazil" = "#FEAF16",
-  "Fernando de Noronha and Atoll das Rocas" = "#B00068",
-  "São Pedro and São Paulo Islands" = "#1CFFCE",
-  "Eastern Brazil" = "#90AD1C",
-  "Trindade and Martin Vaz Islands" = "#2ED9FF",
-  "Southeastern Brazil" = "#DEA0FD",
-  "Rio Grande" = "#AA0DFE",
-  "North Oceanic - Extended Blue Amazon" = "#F8A19F",
-  "Southeastern Oceanic - Extended Blue Amazon" = "#325A9B",
-  "South Oceanic - Extended Blue Amazon" = "#C4451C",
-  "Rio Grande Rise - Extended Blue Amazon" = "#1C8356"
-)
-
-extra_colors <- colorspace::qualitative_hcl(
-  n = 34,
-  palette = "Dark 3"
-)
-
-# Get 'nodes' names
-node_names <- nodes$name
-
-# Identify which node names are not already in 'fixed_colors'
-remaining_names <- setdiff(node_names, names(fixed_colors))
-
-# Assign generated colours to remaining names
-names(extra_colors) <- remaining_names
-
-# Combine
-all_colors <- c(fixed_colors, extra_colors)
-# scales::show_col(all_colors) ## Check colours
-
-all_colors <- all_colors[nodes$name]
-
-nodes$group_id <- paste0("g", seq_len(nrow(nodes)))
-names(all_colors) <- paste0("g", seq_len(nrow(nodes)))
-
-rm(fixed_colors, extra_colors, node_names, remaining_names)
-
-### Build D3 color scale string
-domain_str <- paste0('"', names(all_colors), '"', collapse = ", ")
-range_str  <- paste0('"', all_colors, '"', collapse = ", ")
-
-colour_scale <- sprintf(
-  'd3.scaleOrdinal()
-    .domain([%s])
-    .range([%s])',
-  domain_str, range_str
-)
-
-rm(domain_str, range_str, all_colors)
-## ---------------------------------------------------- ##
-
-## Sankey plot
-plot <- 
-  networkD3::sankeyNetwork(Links = links,
-                           Nodes = nodes,
-                           Source = "source_id",
-                           Target = "target_id",
-                           Value = "value",
-                           NodeID = "name",
-                           NodeGroup = "group_id",
-                           colourScale = colour_scale,
-                           fontSize = 12,
-                           fontFamily = "Arial",
-                           nodeWidth = 20,
-                           sinksRight = FALSE
-                           )
-
-## Save it as an html
-networkD3::saveNetwork(
-  plot, 
-  "./results-paper/Ecoregion-habitat-Sankey_Megafauna.html")
-
-## Convert the HTML to PDF
-# webshot::webshot(
-#   "./results-paper/Ecoregion-habitat-Sankey_Megafauna.html",
-#   "./results-paper/Ecoregion-habitat-Sankey_Megafauna.pdf",
-#   vwidth = 1000, vheight = 900, zoom = 2)
-
-## Convert the HTML to PNG
-webshot::webshot(
-  "./results-paper/Ecoregion-habitat-Sankey_Megafauna.html",
-  "./results-paper/Ecoregion-habitat-Sankey_Megafauna.png",
-  vwidth = 1000, vheight = 900, zoom = 2)
-
-## Clean environment
-rm(tmp, tmpX, 
-   links, nodes,
-   plot, colour_scale)
 
 ## [OK] Why: Study aims - by Ecoregion ####
 
@@ -1389,187 +1129,13 @@ for (df in 1:length(dfs_spp_list)) {
   rm(df, df_name, tmp, plot)
 }
 
-## [Not used] How: sampling methods (mirrored barplots) ####
-
-# facet_turtles -- Species
-# facet_seabirds -- Order
-# facet_mammals -- Family
-
-for (df in 1:length(dfs_spp_list)) {
-  
-  ## Get data.frame name
-  df_name <- names(dfs_spp_list)[df]
-  
-  ## Get data according to data.frame name
-  df <- dfs_spp_list[[df_name]]
-  
-  if(df_name == "spp_turtles"){
-    tmp <- 
-      df %>%
-      
-      # Remove records without any (geospatial) 'source' (hence, missing location...)
-      #dplyr::filter(! Coord_source == "NA") %>% 
-      
-      # Remove records without Species ID
-      dplyr::filter(! is.na(Species)) %>% 
-      # Split 'Data_type' 
-      tidyr::separate_rows(Data_type, sep = " \\| ") %>% 
-      dplyr::group_by(Species, Data_type) %>% 
-      dplyr::summarise(n = n())
-    
-    tmp2 <- 
-      tmp %>% 
-      dplyr::mutate(n2 = n*-1, .after = n) %>% 
-      dplyr::mutate(n2 = case_when(
-        Data_type == "Sighting" ~ NA,
-        Data_type == "Stranding" ~ NA,
-        .default = n2)) %>% 
-      tidyr::pivot_longer(cols = c("n", "n2"),
-                          names_to = "with_without",
-                          values_to = "n") %>% 
-      dplyr::filter(! is.na(n)) %>% 
-      dplyr::filter(! is.na(Data_type))
-    
-    plot <- 
-      ggplot(data = tmp2,
-             aes(y = n, x = Data_type, fill = with_without)) + 
-      geom_bar(stat = "identity",
-               color = "black", width = 0.5) +
-      xlab("") + ylab("Number of records") + 
-      scale_fill_manual(values = c("lightblue", "lightcoral")) + 
-      coord_flip() +
-      facet_wrap(~ Species, ncol = length(unique(tmp$Species)),
-                 scales = "free_x") +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.5, colour = "grey30") +
-      theme_bw() +
-      theme(axis.title = element_text(size = 6, face = "bold"),
-            axis.text = element_text(size = 6),
-            axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
-            strip.text = element_text(size = 5.5, face = "italic"),
-            legend.position = "none")
-    
-    ggsave(plot, 
-           filename = paste0("./results-paper/mirrored-barplot-data-type_", 
-                             gsub(pattern = "spp_", replacement = "", x = df_name),
-                             ".pdf"),
-           height = 13, width = 22, units = "cm", dpi = 200)
-  }
-  
-  if(df_name == "spp_seabirds"){
-    tmp <- 
-      df %>%
-      
-      # Remove records without any (geospatial) 'source' (hence, missing location...)
-      #dplyr::filter(! Coord_source == "NA") %>% 
-      
-      # Split 'Data_type' 
-      tidyr::separate_rows(Data_type, sep = " \\| ") %>% 
-      dplyr::group_by(Order, Data_type) %>% 
-      dplyr::summarise(n = n())
-    
-    tmp2 <- 
-      tmp %>% 
-      dplyr::mutate(n2 = n*-1, .after = n) %>% 
-      dplyr::mutate(n2 = case_when(
-        Data_type == "Sighting" ~ NA,
-        Data_type == "Stranding" ~ NA,
-        .default = n2)) %>% 
-      tidyr::pivot_longer(cols = c("n", "n2"),
-                          names_to = "with_without",
-                          values_to = "n") %>% 
-      dplyr::filter(! is.na(n)) %>% 
-      dplyr::filter(! is.na(Data_type))
-    
-    plot <- 
-      ggplot(data = tmp2,
-             aes(y = n, x = Data_type, fill = with_without)) + 
-      geom_bar(stat = "identity",
-               color = "black", width = 0.5) +
-      xlab("") + ylab("Number of records") + 
-      scale_fill_manual(values = c("lightblue", "lightcoral")) + 
-      coord_flip() +
-      facet_wrap(~ Order, ncol = length(unique(tmp$Order)),
-                 scales = "free_x") +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.5, colour = "grey30") +
-      theme_bw() +
-      theme(axis.title = element_text(size = 6, face = "bold"),
-            axis.text = element_text(size = 6),
-            axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
-            strip.text = element_text(size = 5.5),
-            legend.position = "none")
-    
-    ggsave(plot, 
-           filename = paste0("./results-paper/mirrored-barplot-data-type_", 
-                             gsub(pattern = "spp_", replacement = "", x = df_name),
-                             ".pdf"),
-           height = 13, width = 22, units = "cm", dpi = 200)
-  }
-  
-  if(df_name == "spp_mammals"){
-    tmp <- 
-      df %>%
-      
-      # Remove records without any (geospatial) 'source' (hence, missing location...)
-      # dplyr::filter(! Coord_source == "NA") %>% 
-      
-      # Fix a wrong data entry ("Fishery" should be "Fisheries_Fishing")
-      dplyr::mutate(Data_type = gsub(pattern = "Fishery", replacement = "Fisheries_Fishing", x = Data_type)) %>% 
-      # Split 'Data_type' 
-      tidyr::separate_rows(Data_type, sep = " \\| ") %>% 
-      dplyr::group_by(Family, Data_type) %>% 
-      dplyr::summarise(n = n()) %>% 
-      # Remove *one* record wrongly assigned as 'Extraction' ('Extraction | Stranding')
-      dplyr::filter(! Data_type == "Extraction")
-    
-    tmp2 <- 
-      tmp %>% 
-      dplyr::mutate(n2 = n*-1, .after = n) %>% 
-      dplyr::mutate(n2 = case_when(
-        Data_type == "Sighting" ~ NA,
-        Data_type == "Stranding" ~ NA,
-        .default = n2)) %>% 
-      tidyr::pivot_longer(cols = c("n", "n2"),
-                          names_to = "with_without",
-                          values_to = "n") %>% 
-      dplyr::filter(! is.na(n)) %>% 
-      dplyr::filter(! is.na(Data_type))
-    
-    plot <- 
-      ggplot(data = tmp2,
-             aes(y = n, x = Data_type, fill = with_without)) + 
-      geom_bar(stat = "identity",
-               color = "black", width = 0.5) +
-      xlab("") + ylab("Number of records") + 
-      scale_fill_manual(values = c("lightblue", "lightcoral")) + 
-      coord_flip() +
-      facet_wrap(~ Family, ncol = length(unique(tmp$Family)),
-                 scales = "free_x") +
-      geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.5, colour = "grey30") +
-      theme_bw() +
-      theme(axis.title = element_text(size = 6, face = "bold"),
-            axis.text = element_text(size = 6),
-            axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
-            strip.text = element_text(size = 5.5),
-            legend.position = "none")
-    
-    ggsave(plot, 
-           filename = paste0("./results-paper/mirrored-barplot-data-type_", 
-                             gsub(pattern = "spp_", replacement = "", x = df_name),
-                             ".pdf"),
-           height = 13, width = 35, units = "cm", dpi = 200)
-  }
-  
-  ## Clean environment
-  rm(df, df_name, tmp, tmp2, plot)
-}
-
-## [CHECK] Refs that contributed the most for spatialised records #### 
+## [OK] Refs that contributed the most for spatialised records #### 
 
 ### --> Importance of open-access data
 
-head(dplyr::arrange(plyr::count(df_turtles_spp[df_turtles_spp$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
-head(dplyr::arrange(plyr::count(df_birds_spp[df_birds_spp$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
-head(dplyr::arrange(plyr::count(df_mammals_spp[df_mammals_spp$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
+head(dplyr::arrange(plyr::count(df_spp_turtles[df_spp_turtles$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
+head(dplyr::arrange(plyr::count(df_spp_seabirds[df_spp_seabirds$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
+head(dplyr::arrange(plyr::count(df_spp_mammals[df_spp_mammals$Coord_source=="Author", ]$Citation), dplyr::desc(freq)), n = 15)
 
 # Biodiversity ####
 
@@ -1598,7 +1164,8 @@ rm(tmp)
 
 ## [OK] Where: Number of records and species, by Ecoregion ####
 
-# --- See code section "Where: Number of studies [+ no. records and species], by Ecoregion" (above)
+# --- See code section above: 
+# --- "Where: Number of studies [+ no. records and species], by Ecoregion"
 
 ## [OK] When-Where: Species richness by Ecoregion and Season ####
 
@@ -2198,9 +1765,15 @@ rm(plot_bar, plot_donut, plot_lines, threats_plot)
 
 ## Note - ignore records without a 'sub*' category
 
+# Fix a spelling error
+tmpX <- tmp
+tmpX$Sub_threat <- gsub(pattern = "Injure",
+                        replacement = "Injury",
+                        x = tmpX$Sub_threat)
+
 # With 'sub' but no 'subsub' category
 tmp1 <- 
-  tmp %>% 
+  tmpX %>% 
   dplyr::filter(Main_threat %in% c("Fisheries", "Pollution", "Animal disturbance")) %>% 
   dplyr::filter(! is.na(Sub_threat)) %>% 
   dplyr::filter(is.na(Subsub_threat)) %>% 
@@ -2208,7 +1781,7 @@ tmp1 <-
 
 # With 'sub' and 'subsub' categories
 tmp2 <- 
-  tmp %>% 
+  tmpX %>% 
   dplyr::filter(Main_threat %in% c("Fisheries", "Pollution", "Animal disturbance")) %>% 
   dplyr::filter(! is.na(Sub_threat)) %>% 
   dplyr::filter(! is.na(Subsub_threat)) %>% 
